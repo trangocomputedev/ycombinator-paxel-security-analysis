@@ -297,7 +297,7 @@ The `POST /api/v1/identity/register` request body (host-side, before Docker cont
 
 ```json
 {
-    "git_name": "Faisal",
+    "git_name": "Trango",
     "git_email": "trango@trango-compute.com"
 }
 ```

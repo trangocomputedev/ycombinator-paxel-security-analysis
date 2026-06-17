@@ -54,7 +54,7 @@ The very first data call — before the container is pulled, before any session 
 ```http
 POST https://paxel.ycombinator.com/api/v1/identity/register
 
-{"git_name": "Faisal", "git_email": "trango@trango-compute.com"}
+{"git_name": "Trango", "git_email": "trango@trango-compute.com"}
 ```
 
 Paxel reads your git email from `git config user.email` and registers it with its server on every run. This is unconditional. It happens in the host-side bash script before Docker is involved.
