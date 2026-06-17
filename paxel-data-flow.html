@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paxel Data Flow Analysis</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      line-height: 1.6;
+    }
+    .header {
+      background: linear-gradient(135deg, #1e3a5f, #0f2847);
+      padding: 40px;
+      border-bottom: 2px solid #2d5f8a;
+    }
+    .header h1 { font-size: 2rem; color: #60a5fa; }
+    .header p { color: #94a3b8; margin-top: 8px; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+    .section { margin-bottom: 60px; }
+    .section h2 {
+      font-size: 1.4rem;
+      color: #60a5fa;
+      border-bottom: 1px solid #1e3a5f;
+      padding-bottom: 12px;
+      margin-bottom: 24px;
+    }
+    .mermaid-wrapper {
+      background: #1a1f2e;
+      border: 1px solid #2d3748;
+      border-radius: 12px;
+      padding: 30px;
+      margin: 20px 0;
+      overflow-x: auto;
+    }
+    .finding-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin: 20px 0;
+    }
+    .finding-card {
+      background: #1a1f2e;
+      border-left: 4px solid;
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .finding-card.high { border-color: #ef4444; }
+    .finding-card.medium { border-color: #f59e0b; }
+    .finding-card.low { border-color: #10b981; }
+    .finding-card .label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .finding-card.high .label { color: #ef4444; }
+    .finding-card.medium .label { color: #f59e0b; }
+    .finding-card.low .label { color: #10b981; }
+    .finding-card h3 { font-size: 0.95rem; color: #e2e8f0; margin-bottom: 6px; }
+    .finding-card p { font-size: 0.85rem; color: #94a3b8; }
+    code {
+      background: #0f1117;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      color: #7dd3fc;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+    }
+    pre {
+      background: #0f1117;
+      padding: 16px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      color: #a3e635;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      border: 1px solid #1e3a5f;
+    }
+    .scrubber-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    .scrubber-table th {
+      text-align: left;
+      padding: 12px;
+      background: #1e3a5f;
+      color: #60a5fa;
+    }
+    .scrubber-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #1e3a5f;
+    }
+    .scrubber-table tr:hover td { background: #1a2540; }
+    .pass { color: #10b981; }
+    .fail { color: #ef4444; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-leak { background: #450a0a; color: #ef4444; }
+    .badge-redacted { background: #052e16; color: #10b981; }
+    .footnote { color: #64748b; font-size: 0.8rem; margin-top: 40px; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Paxel Security Analysis</h1>
+  <p>Data flow analysis · Container inspection · SecretScrubber audit · <strong style="color:#ef4444">Live HTTPS Capture Confirmed</strong> · June 2026</p>
+</div>
+
+<div class="container">
+
+  <!-- Key Findings -->
+  <div class="section">
+    <h2>Key Findings</h2>
+    <div class="finding-grid">
+      <div class="finding-card high" style="border-color:#dc2626; background:#2d0a0a;">
+        <div class="label" style="color:#dc2626;">CRITICAL — Live Capture Confirmed</div>
+        <h3>Cloudflare <code>cfoat_</code> Token Transmitted Unredacted</h3>
+        <p>Real token value confirmed in <code>POST /v1/messages</code> and <code>POST /api/v1/results</code> request bodies. Token used in a bash command during session was not scrubbed.</p>
+      </div>
+      <div class="finding-card high">
+        <div class="label">High — Live Capture Confirmed</div>
+        <h3>git_email Sent to Identity Endpoint</h3>
+        <p><code>POST /api/v1/identity/register</code> body: <code>{"git_name":"Faisal","git_email":"trango@trango-compute.com"}</code>. Sent unconditionally before Docker even starts.</p>
+      </div>
+      <div class="finding-card high">
+        <div class="label">High — Live Capture Confirmed</div>
+        <h3>Verbatim User Messages in LLM POST Body</h3>
+        <p>Both email addresses appeared in the 31KB <code>POST /v1/messages</code> body as part of verbatim USER message text. No email scrubbing in SecretScrubber.</p>
+      </div>
+      <div class="finding-card medium">
+        <div class="label">Medium — Live Capture Corrected</div>
+        <h3>LLM Backend: Anthropic + Azure (Not OpenAI)</h3>
+        <p>Health check shows: <code>anthropic (weight 11)</code> + <code>azure (weight 4)</code>. Client uses Anthropic Ruby SDK. The <code>gpt-5.5-none</code> model string is a proxy routing tag, not an OpenAI model.</p>
+      </div>
+      <div class="finding-card medium">
+        <div class="label">Medium — Live Capture Confirmed</div>
+        <h3>137KB Behavioral Upload Per Run</h3>
+        <p>Episode scores, LLM-generated session narratives, full bash_command list (with timestamps), and 30+ session signal fields uploaded to <code>paxel.ycombinator.com/api/v1/results</code>.</p>
+      </div>
+      <div class="finding-card low">
+        <div class="label">Low</div>
+        <h3>Sentry DSN in Image + Trace Headers</h3>
+        <p>Write-only ingestion key in <code>docker inspect</code>. Every LLM call carries <code>Sentry-Trace</code> + <code>Baggage</code> headers for distributed tracing.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Architecture -->
+  <div class="section">
+    <h2>System Architecture</h2>
+    <div class="mermaid-wrapper">
+      <div class="mermaid">
+graph TB
+    subgraph HOST["Your Machine"]
+      A1["~/.claude/projects/"]
+      A2["~/.codex/sessions/"]
+      A3["~/Library/Cursor/..."]
+      A4["Git repository"]
+    end
+
+    subgraph CONTAINER["Docker Container (ghcr.io/yc-software/paxel-client)"]
+      B1["ClientPipeline.run"]
+      B2["TranscriptChunker v3\n(strips tool results)"]
+      B3["ToolInputSummarizer\n(bash → SecretScrubber → cmd)"]
+      B4["SessionNarrativeAnalyzer\n(builds GPT-5.5 prompt)"]
+      B5["Upload model\n(narratives + scores)"]
+    end
+
+    subgraph YC["YC Infrastructure"]
+      C1["paxel-llm.ycombinator.com\n(Bun.js proxy)"]
+      C2["paxel.ycombinator.com\n(Rails server)"]
+    end
+
+    D1["Anthropic (weight 11)\n+ Azure (weight 4)\n[confirmed by /health]"]
+    E1["Sentry\n(errors only)"]
+
+    A1 & A2 & A3 & A4 -->|read-only mount| B1
+    B1 --> B2 --> B3 --> B4
+    B4 -->|condensed transcript chunks\nAnthropic Messages API format| C1
+    C1 -->|route by weight| D1
+    D1 -->|narrative analysis| C1
+    C1 -->|narrative| B5
+    B5 -->|POST /api/v1/results\n137KB confirmed| C2
+    CONTAINER -.->|crash events| E1
+
+    style HOST fill:#1e3a5f,stroke:#2d5f8a,color:#e2e8f0
+    style CONTAINER fill:#1a2540,stroke:#3d5f8a,color:#e2e8f0
+    style YC fill:#2d1b45,stroke:#5d3f8a,color:#e2e8f0
+      </div>
+    </div>
+  </div>
+
+  <!-- Data Flow: What Leaves -->
+  <div class="section">
+    <h2>Data Flow: What Leaves Your Machine</h2>
+    <div class="mermaid-wrapper">
+      <div class="mermaid">
+sequenceDiagram
+    participant H as Your Machine (host)
+    participant C as Docker Container
+    participant P as paxel-llm.ycombinator.com
+    participant B as Anthropic/Azure (via YC proxy)
+    participant U as paxel.ycombinator.com
+    participant S as Sentry
+
+    H->>U: POST /api/v1/identity/register<br/>{"git_email":"trango@trango-compute.com"} ← CONFIRMED
+    H->>C: Mount ~/.claude/projects/ (read-only)
+    Note over C: TranscriptChunker v3
+    Note over C: ✗ Tool results stripped → [N bytes]
+    Note over C: ✓ User messages kept verbatim (CONFIRMED: email in body)
+    Note over C: ⚠ Bash cmds → SecretScrubber (cfoat_ gap confirmed)
+    C->>P: POST /v1/messages ×7 (22KB–92KB each)<br/>Anthropic::Client/Ruby 1.44.0<br/>x-paxel-session-id header
+    P->>B: Route: Anthropic (73%) or Azure (27%)
+    B->>P: Narrative analysis
+    P->>C: Return narrative
+    C->>U: POST /api/v1/results 137KB CONFIRMED<br/>narratives + scores + full bash_command list
+    C-->>S: Crash events (scrubbed, conditional)
+      </div>
+    </div>
+  </div>
+
+  <!-- TranscriptChunker v3 -->
+  <div class="section">
+    <h2>TranscriptChunker v3: What Does and Does NOT Leave</h2>
+    <div class="mermaid-wrapper">
+      <div class="mermaid">
+graph LR
+    subgraph IN["Claude Code Transcript"]
+      T1["User message:\n'run the deploy'"]
+      T2["Tool call: Bash\ncmd: npx wrangler deploy --api-token cfoat_..."]
+      T3["Tool result: stdout\n[deploy succeeded, 1234 assets...]"]
+      T4["Assistant response:\n'I ran the deploy...'"]
+      T5["Tool call: Read\nfile: src/app/page.tsx"]
+      T6["Tool result: file contents\n[3,200 chars of React code]"]
+    end
+
+    subgraph OUT["Sent to GPT-5.5"]
+      O1["✓ User message verbatim"]
+      O2["⚠️ bash cmd: npx wrangler deploy --api-token cfoat_...\n(cfoat_ NOT scrubbed!)"]
+      O3["✗ STRIPPED → [stdout: 847 bytes]"]
+      O4["✗ STRIPPED"]
+      O5["✓ file_path: src/app/page.tsx"]
+      O6["✗ STRIPPED → [file: 3200 bytes]"]
+    end
+
+    T1 --> O1
+    T2 --> O2
+    T3 --> O3
+    T4 --> O4
+    T5 --> O5
+    T6 --> O6
+
+    style O2 fill:#450a0a,stroke:#ef4444,color:#fca5a5
+    style O3 fill:#052e16,stroke:#10b981,color:#6ee7b7
+    style O4 fill:#052e16,stroke:#10b981,color:#6ee7b7
+    style O6 fill:#052e16,stroke:#10b981,color:#6ee7b7
+      </div>
+    </div>
+  </div>
+
+  <!-- SecretScrubber Audit -->
+  <div class="section">
+    <h2>SecretScrubber: Empirical Coverage Test</h2>
+    <p style="color: #94a3b8; margin-bottom: 16px;">All tests run inside the actual <code>ghcr.io/yc-software/paxel-client:latest</code> container:</p>
+    <table class="scrubber-table">
+      <thead>
+        <tr>
+          <th>Input</th>
+          <th>Result</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>sk-ant-api03-XXXXX</code></td>
+          <td><code>[REDACTED_ANTHROPIC_KEY]</code></td>
+          <td><span class="badge badge-redacted">REDACTED ✓</span></td>
+        </tr>
+        <tr>
+          <td><code>sk-proj-XXXXXXXX</code> (OpenAI)</td>
+          <td><code>[REDACTED_OPENAI_KEY]</code></td>
+          <td><span class="badge badge-redacted">REDACTED ✓</span></td>
+        </tr>
+        <tr>
+          <td><code>ghp_XXXXXXXXXXXXXXXX</code> (GitHub)</td>
+          <td><code>[REDACTED_GITHUB_TOKEN]</code></td>
+          <td><span class="badge badge-redacted">REDACTED ✓</span></td>
+        </tr>
+        <tr>
+          <td><code>CLOUDFLARE_API_TOKEN=cfoat_...</code></td>
+          <td><code>CLOUDFLARE_API_TOKEN=[REDACTED]</code></td>
+          <td><span class="badge badge-redacted">REDACTED ✓</span></td>
+        </tr>
+        <tr>
+          <td><code>Bearer cfoat_XXXX</code></td>
+          <td><code>Bearer [REDACTED]</code></td>
+          <td><span class="badge badge-redacted">REDACTED ✓</span></td>
+        </tr>
+        <tr style="background: #1a0000;">
+          <td><code>npx wrangler deploy --api-token cfoat_XXX</code></td>
+          <td>cfoat_ token <strong>passes through unchanged</strong></td>
+          <td><span class="badge badge-leak">⚠ LEAKS</span></td>
+        </tr>
+        <tr style="background: #1a0000;">
+          <td><code>oauth_token = "cfoat_XXX"</code> (TOML)</td>
+          <td>cfoat_ token <strong>passes through unchanged</strong></td>
+          <td><span class="badge badge-leak">⚠ LEAKS</span></td>
+        </tr>
+        <tr style="background: #1a0000;">
+          <td><code>user@example.com</code> (email)</td>
+          <td>Email <strong>passes through unchanged</strong></td>
+          <td><span class="badge badge-leak">⚠ LEAKS</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Model Switch -->
+  <div class="section">
+    <h2>AI Provider: Documented vs Actual</h2>
+    <div class="mermaid-wrapper">
+      <div class="mermaid">
+graph LR
+    subgraph DOC["Marketing / Documentation"]
+      D1["Claude Haiku\n(Anthropic)"]
+    end
+
+    subgraph ACTUAL["Container Source Code"]
+      A1["MODELS = {\n  fast: 'gpt-5.5-none',\n  quality: 'gpt-5.5-none',\n  opus: 'gpt-5.5-none'\n}"]
+      A2["paxel-llm.ycombinator.com\n(Bun.js proxy)"]
+      A3["OpenAI GPT-5.5"]
+      A1 --> A2 --> A3
+    end
+
+    D1 -. "documented" .-> A3
+
+    style DOC fill:#2d1b10,stroke:#d97706,color:#fcd34d
+    style ACTUAL fill:#1a2540,stroke:#3d5f8a,color:#e2e8f0
+      </div>
+    </div>
+    <p style="color: #94a3b8; font-size: 0.9rem; margin-top: 12px;">
+      Source: <code>/rails/app/models/concerns/anthropic_client.rb</code> — inline comment documents the migration from <code>claude-haiku-4-5</code> → <code>claude-sonnet-4-6</code> → <code>gpt-5.5-none</code>.
+    </p>
+  </div>
+
+  <!-- Threat Model -->
+  <div class="section">
+    <h2>Threat Model: What YC Holds After a Run</h2>
+    <div class="mermaid-wrapper">
+      <div class="mermaid">
+graph TD
+    subgraph YC_DATA["Data at YC After Your Run"]
+      Y1["LLM Proxy Logs\nCondensed transcript chunks\nTagged with x-paxel-session-id"]
+      Y2["Upload Server\nNarrative summaries (LLM text)\nSession metadata\nCommit scores\nLinked to your YC account"]
+      Y3["Sentry (errors only)\nScrubbed crash reports\nNo PII, no variables"]
+    end
+
+    subgraph WHAT_IS_IN_IT["What's In the Data"]
+      W1["✓ Bash commands you ran\n(after scrubbing - with gaps)"]
+      W2["✓ Everything you typed to Claude\n(user messages verbatim)"]
+      W3["✓ File paths you accessed"]
+      W4["✓ Git commit messages + diff stats"]
+      W5["✓ Project names + deploy targets"]
+      W6["✗ File contents (stripped)"]
+      W7["✗ Claude's responses (stripped)"]
+      W8["✗ Code you wrote (stripped)"]
+    end
+
+    Y1 --> W1 & W2 & W3
+    Y2 --> W4 & W5
+
+    style W6 fill:#052e16,stroke:#10b981,color:#6ee7b7
+    style W7 fill:#052e16,stroke:#10b981,color:#6ee7b7
+    style W8 fill:#052e16,stroke:#10b981,color:#6ee7b7
+      </div>
+    </div>
+  </div>
+
+  <p class="footnote">
+    Analysis conducted 2026-06-16 · Container: ghcr.io/yc-software/paxel-client:latest ·
+    All findings from public container image inspection. No proprietary systems accessed.
+  </p>
+
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'dark',
+    themeVariables: {
+      primaryColor: '#1e3a5f',
+      primaryTextColor: '#e2e8f0',
+      primaryBorderColor: '#2d5f8a',
+      lineColor: '#60a5fa',
+      secondaryColor: '#1a2540',
+      tertiaryColor: '#0f1117',
+      background: '#0f1117',
+      nodeBorder: '#2d5f8a',
+      clusterBkg: '#1a2540',
+      titleColor: '#60a5fa',
+      edgeLabelBackground: '#1a1f2e',
+      attributeBackgroundColorEven: '#1a2540',
+      attributeBackgroundColorOdd: '#0f1117',
+    }
+  });
+</script>
+
+</body>
+</html>
