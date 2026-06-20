@@ -1,0 +1,21 @@
+    {
+        "status": "ok",
+        "signatures_loaded": true,
+        "global_inflight": 0,
+        "log_failures": 0,
+        "providers": [
+            {
+                "name": "anthropic",
+                "healthy": true,
+                "consecutive_failures": 0,
+                "weight": 11
+            },
+            {
+                "name": "azure",
+                "healthy": true,
+                "consecutive_failures": 0,
+                "weight": 4
+            }
+        ]
+    }
+

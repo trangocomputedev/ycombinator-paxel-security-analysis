@@ -1,0 +1,43 @@
+    {
+        "status": "complete",
+        "token": "yk_[REDACTED]"
+    }
+
+127.0.0.1:58466: POST https://paxel.ycombinator.com/api/v1/identity/register HTTP/2.0
+    user-agent: curl/8.7.1
+    accept: */*
+    x-yc-token: yk_[REDACTED]
+    content-type: application/json
+    content-length: 61
+
+    {
+        "git_name": "Researcher",
+        "git_email": "user@example.com"
+    }
+
+ << HTTP/2.0 200 OK 15b
+    date: Wed, 17 Jun 2026 03:31:23 GMT
+    content-type: application/json; charset=utf-8
+    content-length: 15
+    cache-control: max-age=0, private, must-revalidate
+    content-security-policy-report-only: default-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'self'; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; connect-src 'self'; script-src 'self' 'nonce-'
+    etag: W/"a29ee2b15c494311c52521766e44af56"
+    referrer-policy: strict-origin-when-cross-origin
+    strict-transport-security: max-age=63072000; includeSubDomains
+    vary: Accept-Encoding
+    vary: Accept
+    x-cache: bypass
+    x-content-type-options: nosniff
+    x-frame-options: SAMEORIGIN
+    x-permitted-cross-domain-policies: none
+    x-request-id: 91f56c02-9b56-47b4-acee-5085f52d5f3b
+    x-runtime: 0.052043
+    x-xss-protection: 0
+    cf-cache-status: DYNAMIC
+    server: cloudflare
+    cf-ray: a0cefb28c8c02706-YYZ
+
+    {
+        "status": "ok"
+    }
+

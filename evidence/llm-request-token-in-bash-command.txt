@@ -1,0 +1,9 @@
+                    {
+                        "timestamp": "2026-06-17T02:41:20.444Z",
+                        "command": "ls -la ~/Library/Preferences/.wrangler/config/ 2>/dev/null && cat ~/Library/Preferences/.wrangler/config/default.toml 2>/dev/null | head -30 || echo \"File not found\""
+                    },
+                    {
+                        "type": "bash_command",
+                        "timestamp": "2026-06-17T02:42:11.969Z",
+                        "command": "# Test if SecretScrubber would catch cfoat_ tokens\ndocker run --rm \\\n  --entrypoint ruby \\\n  ghcr.io/yc-software/paxel-client:latest \\\n  -e '\nrequire \"/rails/app/services/secret_scrubber.rb\"\n# Simulate what a Wrangler deploy command looks like in a transcript\ntest_cases = [\n  \"npx wrangler pages deploy out --api-token cfoat_[REDACTED]\",\n  \"oauth_token = \\\"cfoat_[REDACTED].MNFAOgA1hu2Lfd\\\"\",\n  \"CLOUDFLARE_API_TOKEN=[REDACTED]\",\n  \"export CF_API_TOKEN=[REDACTED]\",\n  \"Bearer [REDACTED]\",\n  \"user@example.com\",\n  \"[REDACTED_ANTHROPIC_KEY]\",\n]\ntest_cases.each do |tc|\n  result = SecretScrubber.scrub(tc)\n  status = result.include?(\"cfoat_\") || result.include?(\"@example\") ? \"LEAKS\" : \"REDACTED\"\n  puts \"#{status}: #{tc[0..60]}\"\n  puts \"  -> #{result[0..80]}\"\nend\n' 2>&1"
+                    }
